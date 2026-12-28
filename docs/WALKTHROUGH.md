@@ -1,32 +1,32 @@
 # Code walkthrough
 
-Read the files in this order. Each section says what the file does, why it is built that way, and what to change first.
+Read the files in this order.
 
 ## The package: `src/chart_abstraction/`
 
-### 1. `schema.py`: what we extract
+### 1. `schema.py`: what is extracted
 
-Defines the five fields as Pydantic models. Every field has a value, a verbatim quote, and a confidence level. LangChain passes the field descriptions to the model, so they act as part of the prompt.
+Defines the five fields as Pydantic models. Every field has a value, a verbatim quote, and a confidence level. LangChain passes the field descriptions to the model, so they are part of the prompt.
 
-- **Why no defaults:** the model must explicitly answer null, which separates "not in the note" from "forgot to answer."
-- **`LINKED_FIELDS`:** if a diagnosis is in doubt, so is its date.
-- **To add a field:** add it to `FIELDS` and `Abstraction`. Then give it a check in `validation.py` and an answer in `generate_data.py`.
+- **No defaults:** the model must explicitly answer null, which separates "not in the note" from "forgot to answer".
+- **`LINKED_FIELDS`:** if a diagnosis is in doubt, its date is as well.
+- **Add a field:** add to `FIELDS` and `Abstraction`. Then check in `validation.py` and answer in `generate_data.py`.
 
 ### 2. `vocab.py`: clinical terms
 
-Maps abbreviations to full names, so "HTN" and "essential hypertension" count as the same diagnosis. The note generator, validator, and scorer all share it. A real system would use SNOMED CT and RxNorm.
+Maps abbreviations to full names, so "HTN" and "essential hypertension" are considered the same diagnosis. The note generator, validator, and scorer all share it. A real system would use SNOMED CT and RxNorm.
 
-### 3. `state.py`: the graph's memory
+### 3. `state.py`: memory of graph
 
 A `TypedDict` listing everything a run keeps track of. Nodes return only the keys they change.
 
-- **The reducer:** by default a returned key overwrites the old value. `usage` is marked with `operator.add`, so each attempt's token counts are appended instead.
+- **Reducer:** by default a returned key overwrites the old value. `usage` is marked with `operator.add`, so each attempt's token counts are appended instead.
 
 ### 4. `prompts.py`: what the model is told
 
 Holds the system rules and the prompt template. `format_feedback` turns failed checks into specific instructions, such as "the quoted evidence does not contain this date." A retry without feedback is just the same question again.
 
-### 5. `extractors.py`: the model call
+### 5. `extractors.py`: model call
 
 Contains two classes with the same `extract` method:
 
@@ -37,13 +37,11 @@ The graph receives an extractor as an argument. That is what lets the tests use 
 
 ### 6. `validation.py`: checks without an LLM
 
-Verifies that each quote really appears in the note, contains the value claimed, and that dates are real and not in the future. Rules are cheap, repeatable, and cannot be talked out of their answer.
+Verifies that each quote actually appears in the note, contains the value claimed, and dates are real and not in the future. Rules are cheap, repeatable, and cannot be talked out of their answer.
 
-- **Known gap:** "Mother had asthma" is a real quote naming a real diagnosis, so it passes. The prompt and the confidence flag are the only defenses against that.
+<!-- - **Known gap:** "Mother had asthma" is a real quote naming a real diagnosis, so it passes. The prompt and the confidence flag are the only defenses against that. -->
 
 ### 7. `graph.py`: the workflow
-
-The core of the project.
 
 | Node | Job |
 |---|---|
@@ -66,7 +64,7 @@ Pure functions with no model or graph involved.
 - **`score_fields`** gives precision, recall, and accuracy per field. A wrong value hurts both precision and recall; a made-up value for a missing fact hurts precision only.
 - **`score_triage`** measures the review step: how much it sends to a person, how many errors it catches, and how accurate the untouched fields are.
 
-## The scripts: `scripts/`
+## Scripts: `scripts/`
 
 ### `generate_data.py`
 
@@ -84,7 +82,7 @@ Runs a single-prompt baseline and the full workflow on the same notes and model,
 - It saves a report and a per-note file in `results/`.
 - Use the dev split while changing things, and the test split once at the end.
 
-## The tests: `tests/test_workflow.py`
+## Tests: `tests/test_workflow.py`
 
 Eight tests that need no API key. The most important ones check that a retry leaves passing fields alone, that a paused run survives a restart, and that resuming never calls the model again.
 
