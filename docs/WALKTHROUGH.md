@@ -24,7 +24,7 @@ A `TypedDict` listing everything a run keeps track of. Nodes return only the key
 
 ### 4. `prompts.py`: what the model is told
 
-Holds the system rules and the prompt template. `format_feedback` turns failed checks into specific instructions, such as "the quoted evidence does not contain this date." A retry without feedback is just the same question again.
+Holds the system rules, the confidence definitions, and the prompt template. The rules match `ABSTRACTION_RULES.md`. `format_feedback` turns failed checks into specific instructions, such as "the quoted evidence does not contain this date." A retry without feedback is just the same question again.
 
 ### 5. `extractors.py`: model call
 
@@ -63,12 +63,19 @@ Pure functions with no model or graph involved.
 
 - **`score_fields`** gives precision, recall, and accuracy per field. A wrong value hurts both precision and recall; a made-up value for a missing fact hurts precision only.
 - **`score_triage`** measures the review step: how much it sends to a person, how many errors it catches, and how accurate the untouched fields are.
+- **`score_cases`** counts errors for each kind of hard case, looking only at the field that case affects.
+ 
 
 ## Scripts: `scripts/`
 
 ### `generate_data.py`
 
-Creates patients (random, or from Synthea), then writes a note from each one's facts. Some facts are left out, and distractors are added. Each note carries tags such as `family_history`, which are useful for finding what causes errors.
+Creates patients (random, or from Synthea), then writes a note from each one's facts. Some facts are left out, and distractors are added. Each note carries tags such as `family_history`, which are useful for finding what causes errors. `--difficulty hard` switches to the harder notes, and `--synthea-dir` uses Synthea patients (see `SYNTHEA.md`).
+
+### `hard_notes.py`
+
+Writes the hard notes. You don't run it directly. Each note draws one case for the diagnosis, its date, the medication, and smoking. To add a case, add its wording and correct answer here, and its rule to `ABSTRACTION_RULES.md`.
+ 
 
 ### `run_abstraction.py`
 
@@ -82,14 +89,14 @@ Runs a single-prompt baseline and the full workflow on the same notes and model,
 - It saves a report and a per-note file in `results/`.
 - Use the dev split while changing things, and the test split once at the end.
 
-## Tests: `tests/test_workflow.py`
+## Tests: `tests/`
 
-Eight tests that need no API key. The most important ones check that a retry leaves passing fields alone, that a paused run survives a restart, and that resuming never calls the model again.
+Eleven tests that need no API key. `test_generator.py` checks that hard answers really appear in their notes and that Synthea renewals are joined. `test_workflow.py` covers the graph. The most important ones check that a retry leaves passing fields alone, that a paused run survives a restart, and that resuming never calls the model again.
 
 ## Suggested next steps
 
-1. Run a real model on the dev split and read every error in `results/*_dev.jsonl`.
-2. Group errors by tag and fix the largest group.
-3. Write 10 to 15 messier notes by hand. The templates may be too easy for a strong model.
-4. Run the test split once and fill in the README table, even if the workflow does not beat the baseline.
+1. Run a real model on the hard dev split and read every error in `results/*_dev.jsonl`.
+2. Use the case table to find the largest group of errors, and fix that first.
+3. Write 10 to 15 notes by hand. Even the hard notes come from templates.
+4. Run the hard test split once and fill in the README table, even if the workflow does not beat the baseline.
 5. Record a short demo of `start`, closing the terminal, then `review`.

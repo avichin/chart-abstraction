@@ -19,7 +19,7 @@ Needs Python 3.11 or later; tested on 3.12. No API key is needed for offline mod
 
 ```bash
 python3.12 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate # source ~/.venvs/chart-abstraction/bin/activate
 pip install -e ".[dev,anthropic]"
 
 pytest
@@ -28,11 +28,9 @@ python scripts/run_abstraction.py start N016
 python scripts/run_abstraction.py review N016
 ```
 
-To use a real model, copy `.env.example` to `.env`, then set `MODEL` and the matching API key. For OpenAI, install the `openai` extra.
+To use a real model, copy `.env.example` to `.env`, then set `MODEL` and the matching API key. 
 
 ## Results
-
-_Fill this in from `results/` after running a real model on the test split. Offline mode uses keyword rules, so its numbers are not results._
 
 | | Single prompt | Workflow |
 |---|---|---|
@@ -56,24 +54,26 @@ The steps are fixed, so this is a workflow rather than an agent. The model fills
 
 ## Data
 
-`data/notes.jsonl` holds 50 synthetic notes: 15 for development, 35 for testing. Facts are generated first and each note is written from them, so the answer key is exact. Notes include relatives' conditions, stopped medications, household smokers, abbreviations, and missing facts.
+All notes are synthetic. Facts are generated first and each note is written from them, so the answer key is exact.
 
-To use [Synthea](https://github.com/synthetichealth/synthea) patients instead, run this in a Synthea checkout:
-
-```bash
-./run_synthea -p 500 --exporter.csv.export=true
-```
-
-Then, from this project:
+| File | Notes | Purpose |
+|---|---|---|
+| `data/notes.jsonl` | 15 dev, 35 test | Easy. A quick check that everything works. |
+| `data/notes_hard.jsonl` | 20 dev, 40 test | Hard: conflicting and partial dates, suspected diagnoses, medication changes, copied-forward text. |
 
 ```bash
-python scripts/generate_data.py --synthea-dir /path/to/synthea/output/csv
+python scripts/evaluate.py --data data/notes_hard.jsonl --split dev
 ```
+
+To recreate the hard set: `python scripts/generate_data.py --difficulty hard --n 60 --dev 20`
+
+- [Abstraction rules](docs/ABSTRACTION_RULES.md): how unclear cases are decided
+- [Using Synthea](docs/SYNTHEA.md): build notes from simulated patients instead
 
 ## Limitations
 
 - Notes come from templates and are much cleaner than real ones. Scores here do not predict performance on real charts.
-- With 35 test notes, small differences between systems may be chance.
+- With 40 hard test notes, small differences between systems may be chance.
 - Confidence is the model's own report and is not calibrated.
 - A real quote about the wrong person passes every automatic check.
 - This is a demonstration and is not for clinical use. Do not send it real patient data.

@@ -38,7 +38,7 @@ java -jar synthea-with-dependencies.jar -p 500 -s 42 -a 35-85 \
 | `exporter.csv...` | Write CSV, and only the four files this project reads |
 | `Washington` | State whose population to imitate |
 
-In testing this took about a minute and used about 120 MB. Without `included_files` it used almost 600 MB.
+This took about a minute and used approximately 120 MB. Without `included_files` it used around 600 MB.
 
 **4. Write notes from those patients.** From this project's folder, with its environment active:
 

@@ -4,7 +4,6 @@
     python scripts/evaluate.py --split test    # once at the end
     python scripts/evaluate.py --data data/notes_hard.jsonl
  
-
 Runs that stop for review are scored as they stand at the pause. Human corrections are never
 simulated, because that would credit the system with a person's work.
 """

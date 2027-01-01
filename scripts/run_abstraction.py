@@ -1,7 +1,7 @@
 """Run one note through the graph, and resume it later if it stops for review.
 
     python scripts/run_abstraction.py start N004
-    python scripts/run_abstraction.py review N004    # can be days later, in a new terminal
+    python scripts/run_abstraction.py review N004    # can be later, in a new terminal
     python scripts/run_abstraction.py show N004
 
 Each run is a LangGraph "thread" saved in checkpoints.sqlite, so nothing is lost in between.

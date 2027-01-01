@@ -6,3 +6,4 @@ __pycache__/
 checkpoints.sqlite*
 results/offline_*
 .DS_Store
+output/
