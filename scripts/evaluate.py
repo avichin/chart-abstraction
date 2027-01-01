@@ -1,7 +1,9 @@
 """Compare the LangGraph workflow with a single prompt on the same notes and model.
 
-    python scripts/evaluate.py --split dev     # while you are changing things
-    python scripts/evaluate.py --split test    # once, at the end
+    python scripts/evaluate.py --split dev     # while changing things
+    python scripts/evaluate.py --split test    # once at the end
+    python scripts/evaluate.py --data data/notes_hard.jsonl
+ 
 
 Runs that stop for review are scored as they stand at the pause. Human corrections are never
 simulated, because that would credit the system with a person's work.
@@ -10,13 +12,14 @@ simulated, because that would credit the system with a person's work.
 import argparse
 import json
 import os
+from pyexpat import model
 import time
 from pathlib import Path
 
 from dotenv import load_dotenv
 from langgraph.checkpoint.memory import InMemorySaver
 
-from chart_abstraction.evaluation import score_fields, score_triage
+from chart_abstraction.evaluation import score_cases, score_fields, score_triage
 from chart_abstraction.extractors import get_extractor
 from chart_abstraction.graph import build_graph
 from chart_abstraction.schema import FIELDS
@@ -55,10 +58,10 @@ def percent(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1%}"
 
 
-def report(model: str, split: str, summary: dict, prices: tuple[float, float] | None) -> str:
+def report(model: str, data: str, split: str, summary: dict, prices: tuple[float, float] | None) -> str:
     base, flow = summary["baseline"], summary["workflow"]
     lines = [
-        f"Model: {model} | split: {split} | notes: {summary['notes']}",
+        f"Model: {model} | data: {data} | split: {split} | notes: {summary['notes']}",
         "",
         "| Field | Baseline precision | Workflow precision | Baseline recall | Workflow recall |",
         "|---|---|---|---|---|",
@@ -85,7 +88,16 @@ def report(model: str, split: str, summary: dict, prices: tuple[float, float] | 
         f"- Wrong fields caught by review: {percent(triage['error_capture'])}",
         f"- Accuracy of auto-accepted fields: {percent(triage['auto_accepted_accuracy'])}",
         f"- Wrong fields nobody would see: {triage['silent_errors']}",
+        f"- Correct fields sent to review anyway: {triage['unnecessary_reviews']}",
     ]
+    if summary["cases"]:
+        lines += [
+            "",
+            "| Case | Notes | Baseline wrong | Workflow wrong | Sent to review |",
+            "|---|---|---|---|---|",
+        ]
+        for tag, c in summary["cases"].items():
+            lines.append(f"| {tag} | {c['notes']} | {c['baseline']} | {c['workflow']} | {c['reviewed']} |")
     if model == "offline":
         lines += ["", "**Offline mode uses keyword rules, not an LLM. Do not report these numbers.**"]
     return "\n".join(lines)
@@ -130,11 +142,13 @@ def main() -> None:
         [f["values"] for f in flows], golds, [f["flagged"] for f in flows]
     )
 
+    summary["cases"] = score_cases(records, [base for base, _ in runs], flows)
+
     args.out.mkdir(parents=True, exist_ok=True)
-    text = report(model, args.split, summary, tuple(args.prices) if args.prices else None)
-    stem = f"{model.replace(':', '_').replace('/', '_')}_{args.split}"
+    text = report(model, args.data.stem, args.split, summary, tuple(args.prices) if args.prices else None)
+    stem = f"{model.replace(':', '_').replace('/', '_')}_{args.data.stem}_{args.split}"
     (args.out / f"{stem}.md").write_text(text + "\n", encoding="utf-8")
-    # Per-note predictions, for error analysis.
+    # Per-note predictions for error analysis.
     with (args.out / f"{stem}.jsonl").open("w", encoding="utf-8") as handle:
         for record, (baseline, workflow) in zip(records, runs, strict=True):
             row = {**record, "baseline": baseline, "workflow": workflow}

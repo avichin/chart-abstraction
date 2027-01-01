@@ -4,6 +4,7 @@ Structured facts come first and the note is written from them, so the correct an
 known exactly and nobody has to label anything by hand.
 
     python scripts/generate_data.py                          # built-in random patients
+    python scripts/generate_data.py --difficulty hard 
     python scripts/generate_data.py --synthea-dir output/csv # patients from a Synthea export
 """
 
@@ -15,6 +16,8 @@ import re
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
+
+from hard_notes import write_date, write_hard_note
 
 from chart_abstraction.vocab import DIAGNOSES, MEDICATIONS, canonical_diagnosis, surface_forms
 
@@ -56,32 +59,53 @@ def _smoking(text: str) -> str | None:
         return "former"
     return "current" if "smokes" in text or "current" in text else None
 
+def current_course_start(rows: list[tuple[date, date | None]], max_gap: int = 45) -> date | None:
+    """When the patient's current, continuous use of a drug began, or None if not taking it.
+    Synthea writes a new row for every renewal, so the newest START is only the last refill.
+    We walk back through renewals until there is a gap longer than max_gap days.
+    """
+    rows = sorted(rows, key=lambda r: r[0])
+    if rows[-1][1] is not None:
+        return None
+    start = rows[-1][0]
+    for earlier_start, earlier_stop in reversed(rows[:-1]):
+        if earlier_stop and (start - earlier_stop).days > max_gap:
+            break
+        start = earlier_start
+    return start
+
 
 def synthea_patients(folder: Path) -> list[dict]:
     """Patients from Synthea's CSV export who have a known diagnosis and a drug given for it."""
-    drugs, smoking = defaultdict(list), {}
+    courses, smoking = defaultdict(lambda: defaultdict(list)), {}
     for row in _read(folder / "medications.csv"):
         # "24 HR metformin hydrochloride 500 MG Oral Tablet" -> "metformin"
         name = re.sub(r"^\d+ HR ", "", row["DESCRIPTION"], flags=re.IGNORECASE).split()[0].lower()
         known = {drug for options in MEDICATIONS.values() for drug, _ in options}
         reason = canonical_diagnosis(row.get("REASONDESCRIPTION") or "")
-        # Skip combination products and drugs that were stopped: the note describes current use.
-        if name in known and reason and " / " not in row["DESCRIPTION"] and not row["STOP"]:
-            drugs[row["PATIENT"], reason].append((row["START"][:10], name))
+        # Skip combination products.
+        if name in known and reason and " / " not in row["DESCRIPTION"]:
+            stop = date.fromisoformat(row["STOP"][:10]) if row["STOP"] else None
+            courses[row["PATIENT"], reason][name].append((date.fromisoformat(row["START"][:10]), stop))
     for row in sorted(_read(folder / "observations.csv"), key=lambda r: r["DATE"]):
         if "smoking status" in row["DESCRIPTION"].lower():
             smoking[row["PATIENT"]] = _smoking(row["VALUE"])  # the latest one wins
+
+    drugs = {}
+    for key, by_name in courses.items():
+        active = [(start, n) for n, rows in by_name.items() if (start := current_course_start(rows))]
+        if active:
+            drugs[key] = max(active)  # if several are active, the note is about the newest
 
     people = {row["Id"]: row for row in _read(folder / "patients.csv")}
     patients, seen = [], set()
     for row in sorted(_read(folder / "conditions.csv"), key=lambda r: r["START"]):
         pid, diagnosis = row["PATIENT"], canonical_diagnosis(row["DESCRIPTION"])
-        if pid in seen or not diagnosis or not drugs.get((pid, diagnosis)):
+        if pid in seen or not diagnosis or (pid, diagnosis) not in drugs:
             continue
         seen.add(pid)
         diagnosed = date.fromisoformat(row["START"][:10])
-        started_text, medication = max(drugs[pid, diagnosis])
-        started = date.fromisoformat(started_text)
+        started, medication = drugs[pid, diagnosis]
         note_date = max(diagnosed, started) + timedelta(days=60)
         birth = date.fromisoformat(people[pid]["BIRTHDATE"])
         patients.append(
@@ -98,12 +122,6 @@ def synthea_patients(folder: Path) -> list[dict]:
             }
         )
     return patients
-
-
-def write_date(rng: random.Random, value: date) -> str:
-    return rng.choice(
-        [value.isoformat(), value.strftime("%m/%d/%Y"), f"{value:%B} {value.day}, {value.year}"]
-    )
 
 
 def write_note(rng: random.Random, p: dict) -> tuple[str, dict, list[str]]:
@@ -178,12 +196,15 @@ def write_note(rng: random.Random, p: dict) -> tuple[str, dict, list[str]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--difficulty", choices=["easy", "hard"], default="easy")
     parser.add_argument("--n", type=int, default=50, help="number of notes")
     parser.add_argument("--dev", type=int, default=15, help="how many go in the dev split")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--synthea-dir", type=Path, help="folder with Synthea CSV files")
-    parser.add_argument("--out", type=Path, default=Path("data/notes.jsonl"))
+    parser.add_argument("--out", type=Path, help="defaults to data/notes.jsonl or data/notes_hard.jsonl")
     args = parser.parse_args()
+    hard = args.difficulty == "hard"
+    args.out = args.out or Path("data/notes_hard.jsonl" if hard else "data/notes.jsonl")
 
     rng = random.Random(args.seed)
     if args.synthea_dir:
@@ -200,9 +221,9 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as handle:
         for i, patient in enumerate(patients):
-            note, gold, tags = write_note(rng, patient)
+            note, gold, tags = (write_hard_note if hard else write_note)(rng, patient)
             record = {
-                "note_id": f"N{i + 1:03d}",
+                "note_id": f"{'H' if hard else 'N'}{i + 1:03d}",
                 "split": "dev" if i < args.dev else "test",
                 "note_date": patient["note_date"].isoformat(),
                 "note": note,

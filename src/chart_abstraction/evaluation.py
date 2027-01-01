@@ -67,4 +67,25 @@ def score_triage(
         "error_capture": ratio(caught, errors),
         "auto_accepted_accuracy": ratio(auto_right, auto),
         "silent_errors": errors - caught,
+        "unnecessary_reviews": reviewed - caught,
     }
+
+def score_cases(records: list[dict], baseline: list[dict], workflow: list[dict]) -> dict[str, dict]:
+    """Errors by difficulty case, for notes whose tags look like "field:case".
+
+    Only the tagged field is counted, so a note's other problems do not blur the picture.
+    """
+    cases: dict[str, dict] = {}
+    for record, base, flow in zip(records, baseline, workflow, strict=True):
+        for tag in record["tags"]:
+            field, separator, _ = tag.partition(":")
+            if not separator:
+                continue
+            gold = record["gold"][field]
+            c = cases.setdefault(tag, {"notes": 0, "baseline": 0, "workflow": 0, "reviewed": 0})
+            c["notes"] += 1
+            c["baseline"] += not is_correct(field, base["values"][field], gold)
+            c["workflow"] += not is_correct(field, flow["values"][field], gold)
+            c["reviewed"] += field in flow["flagged"]
+    return dict(sorted(cases.items()))
+

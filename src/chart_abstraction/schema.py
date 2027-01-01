@@ -31,7 +31,7 @@ class FieldExtraction(BaseModel):
         description="Exact, verbatim quote from the note supporting the value. Null if value is null."
     )
     confidence: Literal["high", "medium", "low"] = Field(
-        description="Use low when the note is ambiguous or conflicting."
+        description="How clearly the note supports the value, using the confidence definitions given."
     )
 
 
@@ -42,13 +42,13 @@ class Abstraction(BaseModel):
         description="The patient's own primary diagnosis, written out without abbreviations."
     )
     diagnosis_date: FieldExtraction = Field(
-        description="Date the primary diagnosis was made, as YYYY-MM-DD."
+        description="Date the primary diagnosis was made, only as precise as the note states."
     )
     medication: FieldExtraction = Field(
-        description="Generic name of the current medication, without dose or frequency."
+        description="Generic name of the current medication for the primary diagnosis, without dose."
     )
     medication_start_date: FieldExtraction = Field(
-        description="Date the current medication was started, as YYYY-MM-DD."
+        description="Date the current course of that medication began."
     )
     smoking_status: FieldExtraction = Field(
         description="The patient's own smoking status: never, former, or current."
