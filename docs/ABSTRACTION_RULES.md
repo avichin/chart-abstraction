@@ -16,7 +16,7 @@ These rules decide the right answer when a note is unclear. The answer key follo
 | Nothing is labeled | The established condition named in the reason for visit |
 | Other conditions are also listed | Ignore them, whatever order they appear in |
 | "Possible," "suspected," or awaiting tests | Not recorded |
-| The only candidate is suspected | Null for the diagnosis, medication, and both dates |
+| The visit is for a suspected condition | Null for the diagnosis, medication, and both dates, even if other established conditions or their medications are listed |
 
 ## Dates
 

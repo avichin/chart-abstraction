@@ -13,8 +13,9 @@ General rules:
 Primary diagnosis:
 - Use the condition labeled as the primary problem. If none is labeled, use the established \
 condition named in the reason for visit.
-- Do not record a condition that is only suspected, possible, or being tested for. If that is the \
-only candidate, the diagnosis, medication, and both dates are null.
+- Do not record a condition that is only suspected, possible, or being tested for. If the visit \
+is for a suspected condition, the diagnosis, medication, and both dates are null, even if the \
+note lists other established conditions or their medications.
 
 Dates:
 - Slashed dates are MM/DD/YYYY.
