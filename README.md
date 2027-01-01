@@ -26,24 +26,28 @@ pytest
 python scripts/evaluate.py --split dev
 python scripts/run_abstraction.py start N016
 python scripts/run_abstraction.py review N016
+
+python scripts/evaluate.py --data data/notes_hard.jsonl --split dev --prices 0.10 0.50
 ```
 
 To use a real model, copy `.env.example` to `.env`, then set `MODEL` and the matching API key. 
 
-## Results
+## Results 
+
+Model: anthropic:claude-haiku-5-5 | data: notes_hard | split: test | notes: 40
 
 | | Single prompt | Workflow |
 |---|---|---|
-| Overall precision | | |
-| Overall recall | | |
-| Cost per note | | |
-| Seconds per note | | |
+| Overall precision | 98.6% | 97.9% |
+| Overall recall | 99.3% | 99.3% |
+| Cost per note (USD) | 0.00044 | 0.00050 |
+| Seconds per note | 1.32 | 1.45 |
 
 | Review step | |
 |---|---|
-| Fields sent to review | |
-| Wrong fields caught | |
-| Accuracy of auto-accepted fields | |
+| Fields sent to review | 1.0% |
+| Wrong fields caught | 66.7% |
+| Accuracy of auto-accepted fields | 99.5% |
 
 ## Libraries
 
@@ -60,6 +64,7 @@ All notes are synthetic. Facts are generated first and each note is written from
 |---|---|---|
 | `data/notes.jsonl` | 15 dev, 35 test | Easy. A quick check that everything works. |
 | `data/notes_hard.jsonl` | 20 dev, 40 test | Hard: conflicting and partial dates, suspected diagnoses, medication changes, copied-forward text. |
+| `data/notes_synthea_hard.jsonl` | 20 dev, 40 test | Hard: other conditions, switched drugs, earlier courses. | 
 
 ```bash
 python scripts/evaluate.py --data data/notes_hard.jsonl --split dev
