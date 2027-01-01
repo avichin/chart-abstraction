@@ -10,7 +10,7 @@ from chart_abstraction.evaluation import score_fields, score_triage
 from chart_abstraction.extractors import ExtractionResult
 from chart_abstraction.graph import build_graph
 from chart_abstraction.schema import FIELDS
-from chart_abstraction.validation import find_dates, validate
+from chart_abstraction.validation import check_field, find_dates, validate
 
 NOTE = "Primary problem: HTN, diagnosed 03/14/2020. Takes lisinopril, started April 2, 2020. Never smoked."
 INPUT = {"note_id": "T1", "note": NOTE, "note_date": "2021-01-01"}
@@ -48,6 +48,11 @@ class Scripted:
 def test_dates_are_found_in_order_and_fakes_are_ignored():
     assert find_dates("April 2, 2020 then 03/14/2020, not 13/45/2020") == ["2020-04-02", "2020-03-14"]
 
+def test_partial_dates_keep_their_precision():
+    assert find_dates("March 2019, then 2017, then 03/2020") == ["2019-03", "2017", "2020-03"]
+    note = "HTN diagnosed March 2019."
+    for value, ok in (("2019-03", True), ("2019-03-01", False), ("2019", False), ("spring", False)):
+        assert (check_field("diagnosis_date", answer(value, note), note, "2021-01-01") == []) is ok
 
 def test_validator_accepts_good_and_rejects_bad():
     assert validate(GOOD, NOTE, "2021-01-01") == {}

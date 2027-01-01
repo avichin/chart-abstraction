@@ -28,7 +28,23 @@ MEDICATIONS: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "atrial fibrillation": (("apixaban", "5 mg twice daily"), ("warfarin", "5 mg daily")),
 }
+# generic name -> brand name
+BRANDS: dict[str, str] = {
+    "metformin": "Glucophage",
+    "lisinopril": "Zestril",
+    "amlodipine": "Norvasc",
+    "atorvastatin": "Lipitor",
+    "simvastatin": "Zocor",
+    "montelukast": "Singulair",
+    "tiotropium": "Spiriva",
+    "apixaban": "Eliquis",
+    "warfarin": "Coumadin",
+}
 
+def drug_names(generic: str) -> tuple[str, ...]:
+    """The generic name plus its brand name, if we know one."""
+    brand = BRANDS.get(generic.lower())
+    return (generic, brand) if brand else (generic,)
 
 def surface_forms(diagnosis: str) -> tuple[str, ...]:
     """Every way a canonical diagnosis can be written, including the canonical name."""

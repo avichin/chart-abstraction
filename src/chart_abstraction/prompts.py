@@ -1,4 +1,4 @@
-"""Prompt templates. Kept apart from the code so prompt changes are easy to review in a diff."""
+"""Prompt templates. Kept separate from code so prompt changes are easy to review in a diff."""
 
 from langchain_core.prompts import ChatPromptTemplate
 

@@ -1,6 +1,6 @@
 # Clinical chart abstraction with human review
 
-Extracts five fields from clinical notes, checks every answer against the source text, retries what fails, and pauses for a person when it is still unsure. Built with LangChain and LangGraph on synthetic data.
+Extracts five fields from clinical notes, checks every answer against the source text, retries what fails, and flags for a person when it is still unsure. Built with LangChain and LangGraph on synthetic data.
 
 ```mermaid
 graph TD
@@ -47,7 +47,7 @@ _Fill this in from `results/` after running a real model on the test split. Offl
 | Wrong fields caught | |
 | Accuracy of auto-accepted fields | |
 
-## Why both libraries
+## Libraries
 
 - **LangChain** handles the model call: the prompt template, structured output, and switching providers by name.
 - **LangGraph** handles the process around it: the retry loop, the routing, and pausing a run for hours or days without losing it.
@@ -72,7 +72,7 @@ python scripts/generate_data.py --synthea-dir /path/to/synthea/output/csv
 
 ## Limitations
 
-- Notes come from templates and are far cleaner than real ones. Scores here do not predict performance on real charts.
+- Notes come from templates and are much cleaner than real ones. Scores here do not predict performance on real charts.
 - With 35 test notes, small differences between systems may be chance.
 - Confidence is the model's own report and is not calibrated.
 - A real quote about the wrong person passes every automatic check.
