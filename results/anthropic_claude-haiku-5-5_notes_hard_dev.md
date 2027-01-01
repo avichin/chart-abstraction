@@ -42,3 +42,71 @@ Model: anthropic:claude-haiku-5-5 | data: notes_hard | split: dev | notes: 20
 | smoking_status:pack_years | 3 | 0 | 0 | 0 |
 | smoking_status:relapsed | 3 | 0 | 0 | 0 |
 | smoking_status:vaping | 2 | 0 | 0 | 0 |
+
+```bash
+python -c "
+import json
+from chart_abstraction.evaluation import is_correct
+for line in open('results/anthropic_claude-haiku-5-5_notes_hard_dev.jsonl'):
+    r = json.loads(line)
+    for field, gold in r['gold'].items():
+        got = r['workflow']['values'][field]
+        if not is_correct(field, got, gold):
+            print(r['note_id'], field, '| got:', got, '| expected:', gold, '|', r['tags'])
+"
+```
+
+## Review Analysis
+
+Approximately 20/21 errors come from **only_suspected** (visit is for unconfirmed diagnosis, e.g. "possible COPD").
+
+Wrong fields nobody would see: 20
+Wrong fields caught by review: 4.8%
+
+$$\frac{20}{x} = \frac{1}{0.048}$$
+
+| Case | Notes | Workflow incorrect |
+|---|---|---|
+| primary_diagnosis:only_suspected | 6 | 5 |
+| smoking_status:household_only | 6	| 1 |
+
+Recall = 100% meaning every error was a value given when the correct answer should have been null.
+
+Looking at precision:
+
+| Field	| Precision	| Correct / given |	Incorrect |
+|---|---|---|---|
+| primary_diagnosis| 73.7% | 14 / 19 | 5 |
+| diagnosis_date | 72.2% | 13 / 18 | 5 |
+| medication | 72.2% | 13 / 18 | 5 |
+| medication_start_date | 72.2%	| 13 / 18 | 5 | 
+| smoking_status | 93.3% | 14 / 15 | 1 |
+
+Diagnosis, date, and medication errors could have only occurred in notes when correct answer should be null. 
+
+### Errors
+
+H003 primary_diagnosis | got: Chronic obstructive pulmonary disease | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H003 diagnosis_date | got: 2009-08-08 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H003 medication | got: umeclidinium | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H003 medication_start_date | got: 2009-08-28 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H005 primary_diagnosis | got: Type 2 diabetes mellitus | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:occasional']
+H005 diagnosis_date | got: 2008-08-17 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:occasional']
+H005 medication | got: metformin | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:occasional']
+H005 medication_start_date | got: 2008-09-06 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:occasional']
+H010 smoking_status | got: never | expected: None | ['medication_start_date:restarted', 'diagnosis_date:relative', 'primary_diagnosis:suspected_other', 'smoking_status:household_only']
+H011 primary_diagnosis | got: Chronic obstructive pulmonary disease | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:vaping']
+H011 diagnosis_date | got: 2010-11-26 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:vaping']
+H011 medication | got: umeclidinium | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:vaping']
+H011 medication_start_date | got: 2010-12-16 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:vaping']
+H014 primary_diagnosis | got: Chronic obstructive pulmonary disease | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H014 diagnosis_date | got: 2010-08-16 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H014 medication | got: tiotropium | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H014 medication_start_date | got: 2010-09-05 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:relapsed']
+H018 primary_diagnosis | got: Type 2 diabetes mellitus | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:copied_forward']
+H018 diagnosis_date | got: 2012-03-07 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:copied_forward']
+H018 medication | got: metformin | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:copied_forward']
+H018 medication_start_date | got: 2012-03-27 | expected: None | ['primary_diagnosis:only_suspected', 'smoking_status:copied_forward']
+
+
+
