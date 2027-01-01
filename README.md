@@ -54,7 +54,7 @@ Model: anthropic:claude-haiku-5-5 | data: notes_hard | split: test | notes: 40
 - **LangChain** handles the model call: the prompt template, structured output, and switching providers by name.
 - **LangGraph** handles the process around it: the retry loop, the routing, and pausing a run for hours or days without losing it.
 
-The steps are fixed, so this is a workflow rather than an agent. The model fills in fields; it does not choose what happens next.
+The steps are fixed, so this is a workflow rather than an agent. The model fills in fields, it does not choose what happens next.
 
 ## Data
 
@@ -63,17 +63,14 @@ All notes are synthetic. Facts are generated first and each note is written from
 | File | Notes | Purpose |
 |---|---|---|
 | `data/notes.jsonl` | 15 dev, 35 test | Easy. A quick check that everything works. |
-| `data/notes_hard.jsonl` | 20 dev, 40 test | Hard: conflicting and partial dates, suspected diagnoses, medication changes, copied-forward text. |
-| `data/notes_synthea_hard.jsonl` | 20 dev, 40 test | Hard: other conditions, switched drugs, earlier courses. | 
+| `data/notes_hard.jsonl`| 20 dev, 40 test | Hard: conflicting and partial dates, suspected diagnoses, medication changes, copied-forward text. |
 
-```bash
-python scripts/evaluate.py --data data/notes_hard.jsonl --split dev
-```
+To run: `python scripts/evaluate.py --data data/notes_hard.jsonl --split dev`
 
-To recreate the hard set: `python scripts/generate_data.py --difficulty hard --n 60 --dev 20`
+To recreate hard set: `python scripts/generate_data.py --difficulty hard --n 60 --dev 20`
 
 - [Abstraction rules](docs/ABSTRACTION_RULES.md): how unclear cases are decided
-- [Using Synthea](docs/SYNTHEA.md): build notes from simulated patients instead
+- [Using Synthea](docs/SYNTHEA.md): build notes from simulated patients
 
 ## Limitations
 

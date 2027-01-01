@@ -45,6 +45,7 @@ Model: anthropic:claude-haiku-5-5 | data: notes_hard | split: dev | notes: 20
 | smoking_status:relapsed | 3 | 0 | 0 | 0 |
 | smoking_status:vaping | 2 | 0 | 0 | 0 |
 
+Used the following to print exact errors:
 ```bash
 python -c "
 import json
@@ -138,9 +139,9 @@ H018 medication_start_date | got: 2012-03-27 | expected: None | [**'primary_diag
 
 Update primary diagnosis rule for recording conditions.
 
-prompts.py 
+`prompts.py` 
 
-replace
+replaced
 
 Do not record a condition that is only suspected, possible, or being tested for. If that is the only candidate, the diagnosis, medication, and both dates are null.
 
@@ -148,9 +149,9 @@ with
 
 Do not record a condition that is only suspected, possible, or being tested for. If the visit is for a suspected condition, the diagnosis, medication, and both dates are null, even if the note lists other established conditions or their medications.
 
-ABSTRACTION_RULES.md 
+`ABSTRACTION_RULES.md` 
 
-replace
+replaced
 
 | The only candidate is suspected | Null for the diagnosis, medication, and both dates |
  
